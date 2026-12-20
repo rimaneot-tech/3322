@@ -4,17 +4,20 @@ name: Build GamClient
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
 
 permissions:
   contents: read
 
 jobs:
   build:
+    name: Build GamClient 1.21.4
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Java 21
@@ -28,13 +31,38 @@ jobs:
         with:
           gradle-version: '8.12'
 
-      - name: Extract GamClient
+      - name: Extract GamClient ZIP
         run: |
           mkdir -p source
           unzip -o GamClient-GitHub-Build.zip -d source
 
+      - name: Fix Fabric Loom repositories
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          for settings in Path("source").rglob("settings.gradle"):
+              text = settings.read_text()
+              text = text.replace(
+                  "FAIL_ON_PROJECT_REPOS",
+                  "PREFER_PROJECT"
+              )
+              settings.write_text(text)
+
+          for settings in Path("source").rglob("settings.gradle.kts"):
+              text = settings.read_text()
+              text = text.replace(
+                  "FAIL_ON_PROJECT_REPOS",
+                  "PREFER_PROJECT"
+              )
+              settings.write_text(text)
+
+          print("Repository configuration checked.")
+          PY
+
       - name: Find Gradle project
         id: project
+        shell: bash
         run: |
           FILE=$(find source -type f \( \
             -name settings.gradle \
@@ -44,20 +72,25 @@ jobs:
           \) | head -n 1)
 
           if [ -z "$FILE" ]; then
-            echo "Gradle project not found!"
+            echo "::error::Gradle project not found"
             find source -maxdepth 5 -type f
             exit 1
           fi
 
-          echo "dir=$(dirname "$FILE")" >> "$GITHUB_OUTPUT"
+          DIR=$(dirname "$FILE")
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
 
-      - name: Compile GamClient
-        run: gradle -p "${{ steps.project.outputs.dir }}" build --no-daemon
+          echo "Project found: $DIR"
+
+      - name: Build GamClient
+        run: |
+          gradle -p "${{ steps.project.outputs.dir }}" build --no-daemon
 
       - name: Upload GamClient JAR
         uses: actions/upload-artifact@v4
         with:
           name: GamClient-1.21.4-Fabric
-          path: source/**/build/libs/*.jar
+          path: |
+            source/**/build/libs/*.jar
           if-no-files-found: error
-
+          compression-level: 6
