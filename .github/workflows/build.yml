@@ -1,4 +1,5 @@
-name: Build Fabric Mod
+
+name: Build GamClient
 
 on:
   push:
@@ -9,10 +10,11 @@ on:
 
 jobs:
   build:
+    name: Build GamClient 1.21.4
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java 21
@@ -24,15 +26,12 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Grant execute permission
-        run: chmod +x gradlew
+      - name: Build GamClient
+        run: gradle build --no-daemon
 
-      - name: Build with Gradle
-        run: ./gradlew build --no-daemon
-
-      - name: Upload build artifacts
+      - name: Upload GamClient
         uses: actions/upload-artifact@v4
         with:
-          name: Fabric-Mod-1.21.4
+          name: GamClient-1.21.4-Fabric
           path: build/libs/*.jar
           if-no-files-found: error
