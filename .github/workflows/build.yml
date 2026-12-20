@@ -34,7 +34,7 @@ jobs:
       - name: Extract GamClient ZIP
         run: |
           mkdir -p source
-          unzip -o GamClient-GitHub-Build-Fixed.zip -d source
+          unzip -o GamClient-GitHub-Build-Fixed2.zip -d source
 
       - name: Fix Fabric Loom repositories
         run: |
