@@ -34,28 +34,21 @@ jobs:
       - name: Extract GamClient ZIP
         run: |
           mkdir -p source
-          unzip -o GamClient-GitHub-Build.zip -d source
+          unzip -o GamClient-GitHub-Build-Fixed.zip -d source
 
       - name: Fix Fabric Loom repositories
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
-          for settings in Path("source").rglob("settings.gradle"):
-              text = settings.read_text()
-              text = text.replace(
-                  "FAIL_ON_PROJECT_REPOS",
-                  "PREFER_PROJECT"
-              )
-              settings.write_text(text)
-
-          for settings in Path("source").rglob("settings.gradle.kts"):
-              text = settings.read_text()
-              text = text.replace(
-                  "FAIL_ON_PROJECT_REPOS",
-                  "PREFER_PROJECT"
-              )
-              settings.write_text(text)
+          for name in ("settings.gradle", "settings.gradle.kts"):
+              for file in Path("source").rglob(name):
+                  text = file.read_text()
+                  text = text.replace(
+                      "FAIL_ON_PROJECT_REPOS",
+                      "PREFER_PROJECT"
+                  )
+                  file.write_text(text)
 
           print("Repository configuration checked.")
           PY
@@ -79,7 +72,6 @@ jobs:
 
           DIR=$(dirname "$FILE")
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
-
           echo "Project found: $DIR"
 
       - name: Build GamClient
@@ -90,7 +82,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GamClient-1.21.4-Fabric
-          path: |
-            source/**/build/libs/*.jar
+          path: source/**/build/libs/*.jar
           if-no-files-found: error
           compression-level: 6
